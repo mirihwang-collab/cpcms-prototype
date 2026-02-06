@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CPCMS 모듈 설정 프로토타입</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#F8F8F8}
+@keyframes fadeIn{from{opacity:0;transform:translateX(10px)}to{opacity:1;transform:translateX(0)}}
+.col-appear{animation:fadeIn .3s ease-out}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const{useState,useMemo}=React;
+const C={black:"#000",white:"#FFF",gray50:"#FAFAFA",gray100:"#F5F5F5",gray200:"#EEE",gray300:"#E0E0E0",gray400:"#BDBDBD",gray500:"#9E9E9E",gray600:"#757575",gray700:"#616161",gray800:"#424242",gray900:"#212121",blue:"#1A73E8",blueLight:"#E8F0FE",green:"#0D9E6C",greenLight:"#E6F7F0",orange:"#E8710A",orangeLight:"#FFF3E0",red:"#D93025",link:"#1A73E8"};
+
+const API_TYPES=[
+  {value:"manual",label:"직접등록",color:C.blue,bg:C.blueLight},
+  {value:"personalized",label:"개인화API",color:C.green,bg:C.greenLight},
+  {value:"search",label:"검색API",color:C.orange,bg:C.orangeLight},
+];
+
+const API_COLS=[
+  {key:"catCode",label:"카테고리 코드 변수",w:160},
+  {key:"brandVar",label:"브랜드 변수",w:160},
+  {key:"teamVar",label:"team 변수",w:80},
+  {key:"groupId",label:"group id 변수",w:90},
+  {key:"prodSort",label:"상품 정렬",w:80},
+  {key:"genderProd",label:"특정 성별 상품",w:100},
+  {key:"colorVar",label:"상품 색상 변수",w:100},
+  {key:"discMin",label:"할인율 min",w:80},
+  {key:"discMax",label:"할인율 max",w:80},
+  {key:"storeFilter",label:"스토어 필터",w:90},
+  {key:"freeShip",label:"무배당별 필터",w:100},
+  {key:"promoId",label:"프로모션 id",w:100},
+  {key:"couponPromo",label:"쿠폰 프로모션 id",w:160},
+  {key:"cartCoupon",label:"장바구니 쿠폰 id",w:160},
+  {key:"couponId",label:"쿠폰 id",w:160},
+  {key:"moreLink",label:"타이틀 더보기 버튼 링크",w:200},
+];
+
+const apiData=tab=>{
+  if(tab.apiType==="manual")return null;
+  const cats=tab.name==="무배당발"?"-":"001,105001001,106004,108...";
+  const brands=tab.name==="무배당발"?"-":"001,002,003,026,100,10...";
+  return{catCode:cats,brandVar:brands,teamVar:"7141",groupId:"7141",prodSort:"인기순",genderProd:"전체",colorVar:"7141",discMin:"-",discMax:"-",storeFilter:"사용안함",freeShip:tab.name==="무배당발"?"사용함":"사용안함",promoId:"34195555",couponPromo:brands,cartCoupon:brands,couponId:brands,moreLink:"https://www.musinsa.com/search/..."};
+};
+
+const ApiDropdown=({value,onChange})=>{const t=API_TYPES.find(a=>a.value===value);return(
+  <select value={value} onChange={e=>onChange(e.target.value)} style={{fontSize:12,fontWeight:600,padding:"5px 26px 5px 10px",borderRadius:4,border:`1.5px solid ${t?.color||C.gray300}`,background:t?.bg||C.white,color:t?.color||C.gray800,cursor:"pointer",appearance:"none",WebkitAppearance:"none",outline:"none",minWidth:110,backgroundImage:`url("data:image/svg+xml,%3Csvg width='10' height='6' viewBox='0 0 10 6' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23757575' stroke-width='1.5' fill='none'/%3E%3C/svg%3E")`,backgroundRepeat:"no-repeat",backgroundPosition:"right 8px center"}}>
+    {API_TYPES.map(a=><option key={a.value} value={a.value}>{a.label}</option>)}
+  </select>);};
+
+const Btn=({children,onClick,dark,primary,style:sx})=>(
+  <button onClick={onClick} style={{border:dark||primary?"none":`1px solid ${C.gray300}`,borderRadius:4,background:dark?C.gray900:primary?C.blue:C.white,color:dark||primary?C.white:C.gray800,fontSize:13,fontWeight:500,padding:"7px 16px",cursor:"pointer",whiteSpace:"nowrap",...sx}}>{children}</button>);
+
+const makeTab=(id,name,apiType,sort,children)=>({id,name,apiType,brandId:"-",sort:sort||"고정",genderFilter:"전체(남성,여성 필터 포함)",startDate:"2025-11-25 00:00",endDate:"2025-11-25 00:00",children:children||[],expanded:id==="tab-3"});
+
+const INITIAL=[
+  makeTab("tab-1","무배당발","personalized"),
+  makeTab("tab-2","전체","manual"),
+  makeTab("tab-3","아우터","search","고정",[
+    makeTab("tab-3-1","전체","manual"),makeTab("tab-3-2","패딩 아우터","personalized"),
+    makeTab("tab-3-3","코트","manual"),makeTab("tab-3-4","경량 패딩/패딩베스...","search"),
+    makeTab("tab-3-5","나일론/코치 재킷","manual"),makeTab("tab-3-6","후드 집업","personalized"),
+    makeTab("tab-3-7","재킷","manual"),makeTab("tab-3-8","기타 아우터","search"),
+  ]),
+];
+
+const Th=({children,w,sortable,center,className})=>(
+  <th className={className} style={{padding:"11px 12px",fontSize:12.5,fontWeight:600,color:C.gray700,textAlign:center?"center":"left",borderBottom:`2px solid ${C.gray300}`,background:C.gray50,width:w,minWidth:w,whiteSpace:"nowrap",position:"sticky",top:0,zIndex:1}}>
+    {children}{sortable&&<span style={{marginLeft:4,color:C.gray400,fontSize:10}}>⇅</span>}
+  </th>);
+
+const Td=({children,indent,center,sx,className,mono})=>(
+  <td className={className} style={{padding:"10px 12px",fontSize:mono?11.5:13,color:C.gray800,borderBottom:`1px solid ${C.gray200}`,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis",maxWidth:200,textAlign:center?"center":"left",paddingLeft:indent?12+indent:12,fontFamily:mono?"'SF Mono','Consolas',monospace":"inherit",...sx}}>
+    {children}
+  </td>);
+
+function App(){
+  const[tabs,setTabs]=useState(INITIAL);
+  const[selected,setSelected]=useState(new Set());
+  const[saved,setSaved]=useState(false);
+
+  const hasApiTabs=useMemo(()=>tabs.some(t=>t.apiType!=="manual"||(t.children||[]).some(c=>c.apiType!=="manual")),[tabs]);
+
+  const toggleExpand=id=>setTabs(p=>p.map(t=>t.id===id?{...t,expanded:!t.expanded}:t));
+  const toggleSelect=id=>setSelected(p=>{const n=new Set(p);n.has(id)?n.delete(id):n.add(id);return n});
+  const allIds=tabs.flatMap(t=>[t.id,...(t.children||[]).map(c=>c.id)]);
+  const allSelected=allIds.length>0&&allIds.every(id=>selected.has(id));
+  const toggleAll=()=>setSelected(allSelected?new Set():new Set(allIds));
+  const changeApiType=(id,v)=>setTabs(p=>p.map(t=>{
+    if(t.id===id)return{...t,apiType:v};
+    return{...t,children:(t.children||[]).map(c=>c.id===id?{...c,apiType:v}:c)};
+  }));
+
+  const Section=({title,right,children})=>(
+    <div style={{border:`1px solid ${C.gray200}`,borderRadius:6,padding:"20px 24px",marginBottom:16,background:C.white}}>
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:16}}>
+        <h3 style={{fontSize:15,fontWeight:700,color:C.gray900,margin:0}}>{title}</h3>{right}
+      </div>{children}
+    </div>);
+
+  const FRow=({label,req,children})=>(
+    <div style={{display:"flex",alignItems:"flex-start",padding:"8px 0",borderBottom:`1px solid ${C.gray100}`}}>
+      <div style={{width:140,fontSize:13,fontWeight:500,color:C.gray800,paddingTop:7,flexShrink:0}}>{label}{req&&<span style={{color:C.red,marginLeft:2}}>*</span>}</div>
+      <div style={{flex:1}}>{children}</div>
+    </div>);
+
+  const FInput=({placeholder,value,w})=>(
+    <input readOnly defaultValue={value||""} placeholder={placeholder} style={{width:w||"100%",fontSize:13,padding:"7px 10px",border:`1px solid ${C.gray300}`,borderRadius:4,color:C.gray800,background:C.white,outline:"none"}}/>);
+
+  const FRadio=({options,selected:sel})=>(
+    <div style={{display:"flex",flexWrap:"wrap",gap:16,paddingTop:5}}>
+      {options.map(o=>(
+        <label key={o} style={{display:"inline-flex",alignItems:"center",gap:5,fontSize:13,color:C.gray800,cursor:"default"}}>
+          <span style={{width:16,height:16,borderRadius:"50%",border:`2px solid ${o===sel?C.gray900:C.gray400}`,display:"inline-flex",alignItems:"center",justifyContent:"center"}}>
+            {o===sel&&<span style={{width:8,height:8,borderRadius:"50%",background:C.gray900}}/>}
+          </span>{o}
+        </label>))}
+    </div>);
+
+  const MiniTable=({columns,rows})=>(
+    <div style={{border:`1px solid ${C.gray200}`,borderRadius:4,overflow:"hidden",marginTop:8}}>
+      <table style={{width:"100%",borderCollapse:"collapse"}}>
+        <thead><tr>
+          <th style={{width:36,padding:"9px 8px",background:C.gray50,borderBottom:`2px solid ${C.gray300}`}}><input type="checkbox" disabled style={{width:14,height:14}}/></th>
+          {columns.map(col=>(<th key={col.label} style={{padding:"9px 12px",fontSize:12.5,fontWeight:600,color:C.gray700,textAlign:"left",background:C.gray50,borderBottom:`2px solid ${C.gray300}`,width:col.w}}>{col.label}{col.sort&&<span style={{marginLeft:4,color:C.gray400,fontSize:10}}>⇅</span>}</th>))}
+        </tr></thead>
+        <tbody>{rows.map((row,i)=>(<tr key={i}><td style={{padding:"8px 8px",borderBottom:`1px solid ${C.gray200}`,textAlign:"center"}}><input type="checkbox" disabled style={{width:14,height:14}}/></td>{row.map((cell,j)=>(<td key={j} style={{padding:"8px 12px",fontSize:13,color:C.gray800,borderBottom:`1px solid ${C.gray200}`}}>{cell}</td>))}</tr>))}</tbody>
+      </table>
+    </div>);
+
+  const renderRow=(tab,isChild=false)=>{
+    const ad=apiData(tab);
+    return(
+      <tr key={tab.id} style={{background:selected.has(tab.id)?"#F0F6FF":C.white,transition:"background .1s"}}
+        onMouseEnter={e=>{if(!selected.has(tab.id))e.currentTarget.style.background=C.gray50}}
+        onMouseLeave={e=>{e.currentTarget.style.background=selected.has(tab.id)?"#F0F6FF":C.white}}>
+        <Td center sx={{width:36,padding:"10px 4px"}}>
+          {!isChild&&tab.children?.length>0?<span onClick={()=>toggleExpand(tab.id)} style={{cursor:"pointer",fontSize:16,color:C.gray500,userSelect:"none"}}>{tab.expanded?"−":"+"}</span>:null}
+        </Td>
+        <Td center sx={{width:36,padding:"10px 4px"}}>
+          <input type="checkbox" checked={selected.has(tab.id)} onChange={()=>toggleSelect(tab.id)} style={{width:15,height:15,cursor:"pointer",accentColor:C.blue}}/>
+        </Td>
+        <Td indent={isChild?28:0}><span style={{color:C.link,cursor:"pointer",fontWeight:isChild?400:500}}>{tab.name}</span></Td>
+        <Td sx={{color:C.gray500}}>{tab.brandId}</Td>
+        <Td>{tab.sort}</Td>
+        <Td>{tab.genderFilter}</Td>
+        <Td>{tab.startDate}</Td>
+        <Td>{tab.endDate}</Td>
+        <Td><ApiDropdown value={tab.apiType} onChange={v=>changeApiType(tab.id,v)}/></Td>
+        {/* 저장 후: 상품관리 */}
+        {saved&&(
+          <Td center className="col-appear">
+            {tab.apiType==="manual"
+              ?<span style={{color:C.link,cursor:"pointer",fontSize:12.5,fontWeight:500}}>상품관리</span>
+              :<span style={{color:C.gray400,fontSize:12}}>-</span>}
+          </Td>
+        )}
+        {/* 저장 후 + API탭 존재: API 파라미터 컬럼 */}
+        {saved&&hasApiTabs&&API_COLS.map(col=>(
+          <Td key={col.key} className="col-appear" mono sx={{color:ad?C.gray800:C.gray400}}>
+            {ad?ad[col.key]:"-"}
+          </Td>
+        ))}
+      </tr>);
+  };
+
+  return(
+    <div style={{maxWidth:1480,margin:"0 auto",padding:24,minHeight:"100vh"}}>
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:20}}>
+        <h1 style={{fontSize:18,fontWeight:700,color:C.gray900}}>8. 시그니처 특가</h1>
+        <div style={{display:"flex",gap:8}}><Btn>모듈 삭제</Btn><Btn>모듈 저장</Btn></div>
+      </div>
+
+      <Section title="모듈 공통">
+        <FRow label="모듈명" req><FInput value="상품-직접등록"/></FRow>
+        <FRow label="앵커탭 사용여부" req><FRadio options={["사용안함","사용함"]} selected="사용함"/></FRow>
+        <FRow label="앵커탭 명" req><FInput placeholder="앵커탭 명을 입력해주세요."/></FRow>
+        <FRow label="모듈 포커싱 id" req><FInput placeholder="모듈 포커싱 id를 입력해주세요."/></FRow>
+        <FRow label="성별" req><FRadio options={["전체(남성,여성 필터 포함)","전체만","남성","여성"]} selected="전체(남성,여성 필터 포함)"/></FRow>
+        <FRow label="전문관 타입" req><FRadio options={["사용안함(기본)","무진장","뷰티","부티크","플레이어","아울렛","키즈","스니커즈","유즈드"]} selected="사용안함(기본)"/></FRow>
+        <FRow label="시작/종료 기간" req><div style={{display:"flex",alignItems:"center",gap:8,paddingTop:2}}><FInput placeholder="연.월.일.시간" w={180}/><span style={{color:C.gray400}}>-</span><FInput placeholder="연.월.일.시간" w={180}/></div></FRow>
+      </Section>
+
+      <Section title="타이틀/타이머">
+        <FRow label="타이틀" req><FInput placeholder="타이틀을 입력해주세요."/></FRow>
+        <FRow label="서브 타이틀"><FInput placeholder="서브타이틀을 입력해주세요."/></FRow>
+        <FRow label="타이머 사용여부" req><FRadio options={["사용안함","사용함"]} selected="사용함"/></FRow>
+        <div style={{marginTop:12}}>
+          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:6}}>
+            <span style={{fontSize:13,color:C.gray700}}>총 N/<strong>3</strong> 건</span>
+            <div style={{display:"flex",gap:6}}><Btn>삭제</Btn><Btn>추가</Btn></div>
+          </div>
+          <MiniTable columns={[{label:"번호",w:60},{label:"시작일시",sort:true},{label:"종료일시",sort:true}]} rows={[["1","2025-11-25 00:00","2025-11-25 00:00"],["2","2025-11-25 00:00","2025-11-25 00:00"],["3","2025-11-25 00:00","2025-11-25 00:00"]]}/>
+        </div>
+      </Section>
+
+      <Section title="결제혜택" right={<Btn>프로모션 코드 확인하기</Btn>}>
+        <FRow label="결제혜택 사용여부" req><FRadio options={["사용안함","사용함"]} selected="사용함"/></FRow>
+        <FRow label="모듈 출력기간과 동일" req><FRadio options={["별도 설정","동일 설정"]} selected="동일 설정"/></FRow>
+        <div style={{marginTop:12}}>
+          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:6}}>
+            <span style={{fontSize:13,color:C.gray700}}>총 N/<strong>3</strong> 건</span>
+            <div style={{display:"flex",gap:6}}><Btn>삭제</Btn><Btn>추가</Btn></div>
+          </div>
+          <MiniTable columns={[{label:"번호",w:60},{label:"프로모션 코드",w:160},{label:"사용여부",w:80},{label:"시작일시",sort:true},{label:"종료일시",sort:true}]} rows={[["1","2601_TOSS_SS_SHOES","사용함","2025-11-25 00:00","2025-11-25 00:00"],["2","2601_TOSS_SS","사용안함","2025-11-25 00:00","2025-11-25 00:00"],["3","2601_TOSS_SHOES","사용함","2025-11-25 00:00","2025-11-25 00:00"]]}/>
+        </div>
+      </Section>
+
+      <div style={{border:`1px solid ${C.gray200}`,borderRadius:6,padding:"20px 24px",background:C.white}}>
+        <h3 style={{fontSize:15,fontWeight:700,color:C.gray900,margin:"0 0 16px 0"}}>모듈 탭 설정</h3>
+
+        {!saved&&(
+          <div style={{display:"flex",alignItems:"center",gap:10,padding:"10px 14px",marginBottom:14,background:"#FFF8E1",border:"1px solid #FFE082",borderRadius:6}}>
+            <span style={{fontSize:13,color:"#F57F17"}}>⚠</span>
+            <span style={{fontSize:13,color:"#795548"}}>진열방식까지 입력 후 <strong>저장</strong>하면, 추가 컬럼이 생성됩니다.</span>
+          </div>
+        )}
+        {saved&&(
+          <div style={{display:"flex",alignItems:"center",gap:10,padding:"10px 14px",marginBottom:14,background:"#E8F5E9",border:"1px solid #A5D6A7",borderRadius:6}}>
+            <span style={{fontSize:13,color:"#2E7D32"}}>✓</span>
+            <span style={{fontSize:13,color:"#2E7D32",fontWeight:500}}>저장 완료 — 상품관리{hasApiTabs?" + API 설정 컬럼 16개":""} 생성</span>
+            <span onClick={()=>setSaved(false)} style={{marginLeft:"auto",fontSize:12,color:C.gray500,cursor:"pointer",textDecoration:"underline"}}>저장 전 상태로 되돌리기</span>
+          </div>
+        )}
+
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12}}>
+          <span style={{fontSize:13,color:C.gray700}}>총 N/<strong style={{color:C.gray900}}>{tabs.length}</strong> 건</span>
+          <div style={{display:"flex",gap:8}}>
+            <Btn>삭제</Btn><Btn>1뎁스 추가</Btn><Btn>2뎁스 추가</Btn>
+            <Btn dark>엑셀 파일 업로드</Btn>
+            {!saved&&<Btn primary onClick={()=>setSaved(true)}>저장</Btn>}
+          </div>
+        </div>
+
+        <div style={{border:`1px solid ${C.gray200}`,borderRadius:6,overflow:"auto"}}>
+          <table style={{width:"100%",borderCollapse:"collapse",tableLayout:"auto",minWidth:saved?(hasApiTabs?3200:1150):1060}}>
+            <thead><tr>
+              <Th w={36}/>
+              <Th w={36}><input type="checkbox" checked={allSelected} onChange={toggleAll} style={{width:15,height:15,cursor:"pointer",accentColor:C.blue}}/></Th>
+              <Th w={140}>탭명</Th>
+              <Th w={90}>브랜드 id</Th>
+              <Th w={65}>탭 정렬</Th>
+              <Th w={185}>성별필터</Th>
+              <Th w={135} sortable>시작일시</Th>
+              <Th w={135} sortable>종료일시</Th>
+              <Th w={160}>진열방식</Th>
+              {saved&&<Th w={90} center className="col-appear">상품관리</Th>}
+              {saved&&hasApiTabs&&API_COLS.map(col=>(<Th key={col.key} w={col.w} className="col-appear">{col.label}</Th>))}
+            </tr></thead>
+            <tbody>
+              {tabs.map(tab=>(
+                <React.Fragment key={tab.id}>
+                  {renderRow(tab)}
+                  {tab.expanded&&tab.children?.map(child=>renderRow(child,true))}
+                </React.Fragment>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <div style={{marginTop:14,display:"flex",gap:18,alignItems:"center",padding:"10px 14px",background:C.gray50,borderRadius:6,border:`1px solid ${C.gray200}`,flexWrap:"wrap"}}>
+          <span style={{fontSize:11.5,color:C.gray600,fontWeight:600}}>진열방식 유형:</span>
+          {API_TYPES.map(a=>(<span key={a.value} style={{display:"inline-flex",alignItems:"center",gap:5,fontSize:12,color:C.gray700}}><span style={{width:8,height:8,borderRadius:"50%",background:a.color}}/>{a.label}</span>))}
+          <span style={{fontSize:11,color:C.gray500,marginLeft:"auto"}}>
+            {saved?"※ 직접등록 → 상품관리 · API 탭 → API 설정 컬럼으로 자동 진열":"※ 진열방식 선택 후 저장하면 추가 컬럼이 생성됩니다"}
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}
+ReactDOM.render(<App/>,document.getElementById("root"));
+</script>
+</body>
+</html>
