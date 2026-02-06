@@ -155,7 +155,7 @@ function App(){
         <Td>{tab.genderFilter}</Td>
         <Td>{tab.startDate}</Td>
         <Td>{tab.endDate}</Td>
-        <Td><ApiDropdown value={tab.apiType} onChange={v=>changeApiType(tab.id,v)}/></Td>
+        <Td>{saved?(()=>{const t=API_TYPES.find(a=>a.value===tab.apiType);return <span style={{fontSize:12,fontWeight:600,padding:"4px 12px",borderRadius:4,border:`1.5px solid ${t?.color||C.gray300}`,background:t?.bg||C.white,color:t?.color||C.gray800,display:"inline-block",cursor:"default"}}>{t?.label||tab.apiType}</span>})():<ApiDropdown value={tab.apiType} onChange={v=>changeApiType(tab.id,v)}/>}</Td>
         {/* 저장 후: 상품관리 */}
         {saved&&(
           <Td center className="col-appear">
